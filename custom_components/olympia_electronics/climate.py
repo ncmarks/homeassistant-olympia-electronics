@@ -49,7 +49,7 @@ class OlympiaClimateEntity(OlympiaBaseEntity, ClimateEntity):
     """Representation of an Olympia Electronics Thermostat."""
 
     _attr_should_poll = False
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.TURN_ON
@@ -82,16 +82,23 @@ class OlympiaClimateEntity(OlympiaBaseEntity, ClimateEntity):
             return None
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         return self._to_float(self._status.get("temperature"))
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self) -> float | None:
         """Return the temperature we try to reach."""
         return self._to_float(
             self._setting.get("setpoint", self._status.get("setpoint"))
         )
+
+    if not hasattr(ClimateEntity, "native_current_temperature"):
+        # Home Assistant < 2026.11 only reads the legacy (non-native) names.
+        # Newer versions deprecate them, so they are defined only when needed.
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
 
     @property
     def hvac_mode(self):
